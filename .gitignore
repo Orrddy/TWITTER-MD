@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.env
+twitter_downloads/
+START_X_DOWN.bat
