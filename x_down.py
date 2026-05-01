@@ -119,13 +119,18 @@ def is_valid_twitter_url(url: str) -> bool:
         return False
 
 
-def build_output_dir(base_dir: Path, tweet_id: str) -> Path:
-    """
-    Construct (and create) the folder that will hold a tweet's media.
+def extract_username(url: str) -> str:
+    """Extract the username from a Twitter/X URL."""
+    match = re.search(r"(?:twitter\.com|x\.com)/([^/]+)/status/", url)
+    return match.group(1) if match else "unknown"
 
-    Structure:  <base_dir>/tweet_<tweet_id>/
+
+def build_output_dir(base_dir: Path, username: str) -> Path:
     """
-    folder = base_dir / f"tweet_{tweet_id}"
+    Construct (and create) the folder that will hold a user's media.
+    Structure:  <base_dir>/<username>/
+    """
+    folder = base_dir / username
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
@@ -201,13 +206,20 @@ def build_ydl_options(
     # Trimming logic
     if start_time is not None or end_time is not None:
         s = start_time if start_time is not None else 0
-        e = end_time if end_time is not None else float("inf")
+        e = end_time if end_time is not None else "inf"
+        
+        # Use postprocessor_args to ensure ffmpeg handles the trim during/after download
+        # This is often more reliable than download_sections for some formats
+        ydl_opts["postprocessor_args"] = {
+            "ffmpeg": ["-ss", str(s), "-to", str(e)]
+        }
+        
+        # Still keep download_sections as a hint for yt-dlp
         ydl_opts["download_sections"] = [{
             "start_time": s,
-            "end_time": e,
+            "end_time": e if e != "inf" else None,
             "title": "trimmed"
         }]
-        # Ensure precision at cuts
         ydl_opts["force_keyframes_at_cuts"] = True
 
     return ydl_opts
@@ -293,9 +305,11 @@ def download_tweet_media(
         return False
 
     tweet_id = extract_tweet_id(url)  # guaranteed non-None after validation
-    output_dir = build_output_dir(base_output_dir, tweet_id)
+    username = extract_username(url)
+    output_dir = build_output_dir(base_output_dir, username)
 
     print(f"\n{'─' * 60}")
+    print(f"  User      : @{username}")
     print(f"  Tweet ID  : {tweet_id}")
     print(f"  URL       : {url}")
     print(f"  Save to   : {output_dir}")
