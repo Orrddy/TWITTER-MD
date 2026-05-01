@@ -147,26 +147,13 @@ def file_already_exists(directory: Path, tweet_id: str) -> bool:
 def download_with_gallery_dl(url: str, output_dir: Path) -> bool:
     """
     Fallback to gallery-dl for image posts or carousels.
+    Uses 'python -m gallery_dl' which is the most reliable way to run it.
     """
-    # Try to find the executable
-    import shutil
-    import site
-    
-    exe = shutil.which("gallery-dl")
-    if not exe:
-        # Check common user scripts directory on Windows
-        user_base = site.getuserbase()
-        user_exe = Path(user_base) / "Scripts" / "gallery-dl.exe"
-        if user_exe.exists():
-            exe = str(user_exe)
-    
-    if not exe:
-        return False
-
     try:
-        # gallery-dl -d "dir" --path-format "{filename}.{extension}" "url"
+        # cmd: python -m gallery_dl -d "dir" --path-format "{filename}.{extension}" "url"
         cmd = [
-            exe,
+            sys.executable,
+            "-m", "gallery_dl",
             "--directory", str(output_dir),
             "--path-format", "{filename}.{extension}",
             url
