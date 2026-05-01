@@ -148,24 +148,23 @@ def download_with_gallery_dl(url: str, output_dir: Path) -> bool:
     """
     Fallback to gallery-dl for image posts or carousels.
     Uses 'python -m gallery_dl' which is the most reliable way to run it.
-    NOTE: gallery-dl may return exit code 1 even on success due to warning messages,
-    so we count files in the output directory to verify success.
+    NOTE: gallery-dl creates nested subdirectories, so we scan recursively
+    for new files to detect success.
     """
     try:
-        # Count existing files before download
-        before = set(output_dir.glob("*")) if output_dir.exists() else set()
+        # Count ALL existing files (recursively) before download
+        before = set(output_dir.rglob("*.*")) if output_dir.exists() else set()
 
         cmd = [
             sys.executable,
             "-m", "gallery_dl",
             "--directory", str(output_dir),
-            "--path-format", "{filename}.{extension}",
             url
         ]
         subprocess.run(cmd, capture_output=True, text=True)
 
-        # Count files after download — success if new files appeared
-        after = set(output_dir.glob("*")) if output_dir.exists() else set()
+        # Count ALL files after download (recursively)
+        after = set(output_dir.rglob("*.*")) if output_dir.exists() else set()
         new_files = after - before
         if new_files:
             for f in sorted(new_files):
