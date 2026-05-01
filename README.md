@@ -9,6 +9,7 @@ It allows you to batch download videos, images, and galleries from X (Twitter) u
 - **Gallery Fallback**: Intelligently switches to `gallery-dl` for image-only posts or carousels.
 - **Clean Organization**: Automatically organizes downloaded media into `twitter_downloads/<username>` folders.
 - **Auto-Post (Optional)**: Automatically upload and tweet the downloaded media to your own account with a custom caption and automatic credit to the original author.
+- **Video Trimming**: Trim videos before downloading by specifying start and end times (HH:MM:SS or seconds).
 - **Interactive Mode**: Easy to use interactive CLI prompt for single links.
 
 ## Prerequisites
