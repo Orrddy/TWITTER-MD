@@ -148,10 +148,25 @@ def download_with_gallery_dl(url: str, output_dir: Path) -> bool:
     """
     Fallback to gallery-dl for image posts or carousels.
     """
+    # Try to find the executable
+    import shutil
+    import site
+    
+    exe = shutil.which("gallery-dl")
+    if not exe:
+        # Check common user scripts directory on Windows
+        user_base = site.getuserbase()
+        user_exe = Path(user_base) / "Scripts" / "gallery-dl.exe"
+        if user_exe.exists():
+            exe = str(user_exe)
+    
+    if not exe:
+        return False
+
     try:
         # gallery-dl -d "dir" --path-format "{filename}.{extension}" "url"
         cmd = [
-            "gallery-dl",
+            exe,
             "--directory", str(output_dir),
             "--path-format", "{filename}.{extension}",
             url
@@ -162,8 +177,6 @@ def download_with_gallery_dl(url: str, output_dir: Path) -> bool:
         # Check if any files were actually downloaded
         if result.returncode == 0:
             return True
-        return False
-    except FileNotFoundError:
         return False
     except Exception:
         return False
