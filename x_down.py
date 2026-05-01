@@ -31,6 +31,7 @@ Usage:
 import argparse
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -141,6 +142,31 @@ def file_already_exists(directory: Path, tweet_id: str) -> bool:
     the target directory (used for skip-if-present logic).
     """
     return any(directory.glob(f"{tweet_id}_*"))
+
+
+def download_with_gallery_dl(url: str, output_dir: Path) -> bool:
+    """
+    Fallback to gallery-dl for image posts or carousels.
+    """
+    try:
+        # gallery-dl -d "dir" --path-format "{filename}.{extension}" "url"
+        cmd = [
+            "gallery-dl",
+            "--directory", str(output_dir),
+            "--path-format", "{filename}.{extension}",
+            url
+        ]
+        # Run silently but check for success
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        
+        # Check if any files were actually downloaded
+        if result.returncode == 0:
+            return True
+        return False
+    except FileNotFoundError:
+        return False
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -355,12 +381,18 @@ def download_tweet_media(
 
     except yt_dlp.utils.DownloadError as exc:
         msg = str(exc)
-        if "private" in msg.lower():
+        if "no video" in msg.lower() or "no media" in msg.lower():
+            # Try gallery-dl fallback
+            if download_with_gallery_dl(url, output_dir):
+                print(f"  ✅  Done! Images saved via gallery-dl.")
+                return True
+            print(f"\n  [ERROR] No downloadable media found in this tweet.")
+            print(f"  [TIP] If this is an image post, try installing gallery-dl:")
+            print(f"        pip install gallery-dl")
+        elif "private" in msg.lower():
             print(f"\n  [ERROR] This tweet is private or requires login.")
         elif "not found" in msg.lower() or "404" in msg:
             print(f"\n  [ERROR] Tweet not found (deleted or invalid URL).")
-        elif "no video" in msg.lower() or "no media" in msg.lower():
-            print(f"\n  [ERROR] No downloadable media found in this tweet.")
         else:
             print(f"\n  [ERROR] Download failed: {msg}")
         return False
